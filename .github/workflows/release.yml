@@ -10,11 +10,77 @@ permissions:
   contents: write
 
 jobs:
-  release:
-    runs-on: windows-latest
+  create-release:
+    runs-on: ubuntu-latest
+    outputs:
+      release_id: ${{ steps.release.outputs.result }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+
+      - name: Version lesen
+        id: version
+        run: echo "version=$(node -p "require('./src-tauri/tauri.conf.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Release anlegen oder finden
+        id: release
+        uses: actions/github-script@v7
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        with:
+          script: |
+            const tag = `v${process.env.VERSION}`;
+            try {
+              const { data } = await github.rest.repos.getReleaseByTag({ ...context.repo, tag });
+              core.info(`Release ${tag} existiert bereits (id ${data.id}) - Dateien werden ergänzt`);
+              return data.id;
+            } catch (e) {
+              if (e.status !== 404) throw e;
+            }
+            // Entwürfe findet getReleaseByTag nicht → in der Liste suchen
+            const drafts = await github.paginate(github.rest.repos.listReleases, context.repo);
+            const draft = drafts.find((r) => r.draft && r.tag_name === tag);
+            if (draft) return draft.id;
+
+            const { data } = await github.rest.repos.createRelease({
+              ...context.repo,
+              tag_name: tag,
+              target_commitish: context.sha,
+              name: `CSGOPremier ${tag}`,
+              body: [
+                "**Windows:** `…_x64-setup.exe` herunterladen und ausführen.",
+                "**Linux:** `…_amd64.AppImage` herunterladen, ausführbar machen (`chmod +x`) und starten.",
+                "",
+                "Bestehende Installationen aktualisieren sich automatisch.",
+              ].join("\n"),
+              draft: true,
+            });
+            return data.id;
+
+  build:
+    needs: create-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: --bundles nsis
+          - platform: ubuntu-22.04
+            args: --bundles appimage
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux-Abhängigkeiten
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            patchelf
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -49,19 +115,33 @@ jobs:
             '
             echo "Updater aktiviert"
           else
-            echo "::warning::UPDATER_PUBKEY not set - Release without Auto-Update"
+            echo "::warning::UPDATER_PUBKEY nicht gesetzt – Release ohne Auto-Update"
           fi
 
-      - name: Build & Release
+      - name: Build & Upload
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: v__VERSION__
-          releaseName: "CSGOPremier v__VERSION__"
-          releaseBody: "Download Installer and run. Existing installations will update automatically."
-          releaseDraft: false
-          prerelease: false
+          releaseId: ${{ needs.create-release.outputs.release_id }}
+          args: ${{ matrix.args }}
           includeUpdaterJson: true
+
+  publish-release:
+    needs: [create-release, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Release veröffentlichen
+        uses: actions/github-script@v7
+        env:
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+        with:
+          script: |
+            await github.rest.repos.updateRelease({
+              ...context.repo,
+              release_id: Number(process.env.RELEASE_ID),
+              draft: false,
+              make_latest: "true",
+            });
