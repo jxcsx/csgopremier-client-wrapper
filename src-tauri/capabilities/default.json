@@ -1,10 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window",
-  "windows": ["main"],
+  "description": "Nur die lokalen Oberflächen (Titelleiste + Panel). Die Website csgopremier.com bekommt bewusst KEINE Rechte.",
+  "windows": ["main", "panel"],
   "permissions": [
     "core:default",
-    "opener:default"
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize",
+    "opener:allow-open-url"
   ]
 }

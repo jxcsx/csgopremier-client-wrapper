@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Title Bar</title>
+    <link rel="stylesheet" href="/src/common.css" />
+    <link rel="stylesheet" href="/src/titlebar.css" />
+    <script type="module" src="/src/titlebar.ts"></script>
+  </head>
+  <body>
+    <header class="bar" data-tauri-drag-region>
+      <div class="brand" data-tauri-drag-region>
+        <img src="/logo.png" alt="" data-tauri-drag-region />
+        <span data-tauri-drag-region>CSGO<b data-tauri-drag-region>PREMIER</b></span>
+      </div>
+
+      <nav class="nav">
+        <button class="icon-btn" data-nav="back" data-i18n-title="titlebar.back">
+          <svg width="16" height="16" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="icon-btn" data-nav="forward" data-i18n-title="titlebar.forward">
+          <svg width="16" height="16" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="icon-btn" data-nav="reload" data-i18n-title="titlebar.reload">
+          <svg width="16" height="16" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="icon-btn" data-nav="home" data-i18n-title="titlebar.home">
+          <svg width="16" height="16" viewBox="0 0 16 16"><path d="M2.5 7.5 8 3l5.5 4.5V13a.5.5 0 0 1-.5.5h-3v-4H6v4H3a.5.5 0 0 1-.5-.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        </button>
+      </nav>
+
+      <div class="spacer" data-tauri-drag-region></div>
+
+      <button id="update" class="pill update" hidden>
+        <svg width="14" height="14" viewBox="0 0 16 16"><path d="M8 2v8m-3.5-3L8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Update</span>
+      </button>
+
+      <button id="ac" class="pill" data-state="unknown">
+        <i class="dot"></i>
+        <span id="ac-text">…</span>
+      </button>
+
+      <button class="icon-btn" id="panel" data-i18n-title="titlebar.panel">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+
+      <div class="sep"></div>
+
+      <div class="win">
+        <button class="win-btn" id="min" data-i18n-title="titlebar.minimize">
+          <svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor"/></svg>
+        </button>
+        <button class="win-btn" id="max">
+          <svg id="max-icon" width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg>
+          <svg id="restore-icon" width="10" height="10" viewBox="0 0 10 10" hidden><path d="M2.5 2.5V.5h7v7h-2M.5 2.5h7v7h-7z" fill="none" stroke="currentColor"/></svg>
+        </button>
+        <button class="win-btn close" id="close" data-i18n-title="titlebar.close">
+          <svg width="10" height="10" viewBox="0 0 10 10"><path d="m0 0 10 10M10 0 0 10" stroke="currentColor" stroke-width="1.1"/></svg>
+        </button>
+      </div>
+    </header>
+  </body>
+</html>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>CSGOPremier Panel</title>
+    <link rel="stylesheet" href="/src/common.css" />
+    <link rel="stylesheet" href="/src/panel.css" />
+    <script type="module" src="/src/panel.ts"></script>
+  </head>
+  <body>
+    <header class="head" data-tauri-drag-region>
+      <img src="/logo.png" alt="" data-tauri-drag-region />
+      <span class="title" data-tauri-drag-region>CSGO<b data-tauri-drag-region>PREMIER</b> Panel</span>
+      <div class="grow" data-tauri-drag-region></div>
+      <button class="win-btn close" id="close" data-i18n-title="panel.close">
+        <svg width="10" height="10" viewBox="0 0 10 10"><path d="m0 0 10 10M10 0 0 10" stroke="currentColor" stroke-width="1.1"/></svg>
+      </button>
+    </header>
+
+    <nav class="tabs">
+      <button data-tab="stats" data-i18n="panel.tabStats"></button>
+      <button data-tab="settings" data-i18n="panel.tabSettings"></button>
+      <button data-tab="info" data-i18n="panel.tabInfo"></button>
+    </nav>
+
+    <main>
+      <!-- STATS -->
+      <section id="tab-stats" class="tab">
+        <div id="stats-body"></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="tab-settings" class="tab">
+        <form id="settings-form">
+          <fieldset>
+            <legend data-i18n="settings.general"></legend>
+            <label class="row"><span data-i18n="settings.language"></span>
+              <select name="language">
+                <option value="system" data-i18n="settings.languageSystem"></option>
+                <option value="en">English</option>
+                <option value="de">Deutsch</option>
+              </select>
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend data-i18n="settings.ac"></legend>
+            <label class="row"><span data-i18n="settings.acNotify"></span><input type="checkbox" name="acNotifyOnStop" /></label>
+            <label class="col"><span><span data-i18n="settings.acPath"></span> <small data-i18n="settings.acPathHint"></small></span><input type="text" name="acPath" id="ac-path" spellcheck="false" /></label>
+          </fieldset>
+
+          <fieldset>
+            <legend data-i18n="settings.window"></legend>
+            <label class="row"><span data-i18n="settings.closeToTray"></span><input type="checkbox" name="closeToTray" /></label>
+            <label class="row"><span data-i18n="settings.startMinimized"></span><input type="checkbox" name="startMinimized" /></label>
+            <label class="row"><span data-i18n="settings.hotkeyEnabled"></span><input type="checkbox" name="hotkeyEnabled" /></label>
+            <label class="col"><span><span data-i18n="settings.hotkey"></span> <small data-i18n="settings.hotkeyHint"></small></span><input type="text" name="hotkey" id="hotkey" readonly /></label>
+          </fieldset>
+
+          <fieldset>
+            <legend data-i18n="settings.statsSection"></legend>
+            <label class="col"><span><span data-i18n="settings.apiKey"></span> <small data-i18n="settings.apiKeyHint"></small></span><input type="password" name="apiKey" spellcheck="false" autocomplete="off" /></label>
+            <label class="col"><span><span data-i18n="settings.steamId"></span> <small data-i18n="settings.steamIdHint"></small></span><input type="text" name="steamId" spellcheck="false" /></label>
+          </fieldset>
+
+          <fieldset>
+            <legend data-i18n="settings.updates"></legend>
+            <label class="row"><span data-i18n="settings.autoUpdate"></span><input type="checkbox" name="autoUpdate" /></label>
+            <div class="row"><span id="update-state" class="muted"></span><button type="button" class="btn ghost" id="update-check" data-i18n="settings.checkNow"></button></div>
+          </fieldset>
+
+          <div class="actions">
+            <span id="save-msg" class="muted"></span>
+            <button type="submit" class="btn" data-i18n="settings.save"></button>
+          </div>
+        </form>
+      </section>
+
+      <!-- INFO -->
+      <section id="tab-info" class="tab">
+        <div class="info">
+          <img src="/logo.png" alt="" />
+          <h2>CSGOPremier</h2>
+          <p class="muted"><span data-i18n="info.version"></span> <span id="version">–</span></p>
+          <p class="links">
+            <a href="https://csgopremier.com/" data-ext>csgopremier.com</a>
+            <a href="https://github.com/jxcsx/csgopremier-client-wrapper" data-ext>GitHub</a>
+            <a href="https://csgopremier.com/developers/docs" data-ext data-i18n="info.apiDocs"></a>
+          </p>
+          <p class="muted small"><span data-i18n="info.unofficial"></span> Data from <a href="https://csgopremier.com/" data-ext>csgopremier.com</a>.</p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

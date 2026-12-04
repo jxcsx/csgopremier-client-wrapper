@@ -1,0 +1,67 @@
+name: Release CSGOPremier Client (Wrapper)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Updater-Config
+        shell: bash
+        env:
+          UPDATER_PUBKEY: ${{ vars.UPDATER_PUBKEY }}
+        run: |
+          if [ -n "$UPDATER_PUBKEY" ]; then
+            node -e '
+              const fs = require("fs");
+              const p = "src-tauri/tauri.conf.json";
+              const c = JSON.parse(fs.readFileSync(p, "utf8"));
+              c.plugins.updater.pubkey = process.env.UPDATER_PUBKEY;
+              c.bundle.createUpdaterArtifacts = true;
+              fs.writeFileSync(p, JSON.stringify(c, null, 2));
+            '
+            echo "Updater aktiviert"
+          else
+            echo "::warning::UPDATER_PUBKEY not set - Release without Auto-Update"
+          fi
+
+      - name: Build & Release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "CSGOPremier ${{ github.ref_name }}"
+          releaseBody: "Download Installer and run. Existing installations will update automatically."
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true

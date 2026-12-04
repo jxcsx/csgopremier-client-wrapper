@@ -1,23 +1,18 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "csgopremier",
-  "version": "0.1.0",
+  "productName": "CSGOPremier",
+  "mainBinaryName": "csgopremier",
+  "version": "1.0.0",
   "identifier": "com.jxcs.csgopremier",
   "build": {
-    "frontendDist": "./web"
+    "beforeDevCommand": "yarn dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "yarn build",
+    "frontendDist": "../dist"
   },
   "app": {
-    "withGlobalTauri": true,
-    "windows": [
-      {
-        "title": "CSGOPREMIER",
-        "width": 1280,
-        "height": 720,
-        "minWidth": 1280,
-        "minHeight": 720,
-        "url": "https://csgopremier.com/"
-      }
-    ],
+    "withGlobalTauri": false,
+    "windows": [],
     "security": {
       "csp": null
     }
@@ -25,12 +20,30 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "publisher": "jxcs",
+    "shortDescription": "Desktop-Client für csgopremier.com",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": [
+        "https://github.com/jxcsx/csgopremier-client-wrapper/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }
