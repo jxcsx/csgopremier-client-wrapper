@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+~
+
+# Signatur-Schlüssel NIE committen
+/~/
+*.key
+*.key.pub
