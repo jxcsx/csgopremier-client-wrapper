@@ -1,4 +1,4 @@
-name: Release CSGOPremier Client (Wrapper)
+name: Release CSGOPremier
 
 on:
   push:
@@ -59,8 +59,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "CSGOPremier ${{ github.ref_name }}"
+          tagName: v__VERSION__
+          releaseName: "CSGOPremier v__VERSION__"
           releaseBody: "Download Installer and run. Existing installations will update automatically."
           releaseDraft: false
           prerelease: false
