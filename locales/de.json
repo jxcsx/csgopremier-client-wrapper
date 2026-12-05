@@ -126,5 +126,10 @@
     "updatesDisabled": "Updates sind in diesem Build nicht aktiviert.",
     "noUpdate": "Kein Update vorhanden.",
     "noConfigDir": "Kein Config-Ordner gefunden"
+  },
+  "linux": {
+    "crashTitle": "Die Seite stürzt wiederholt ab",
+    "crashBody": "Der WebKit-Web-Prozess ist mehrmals hintereinander abgestürzt, deshalb wurde das automatische Neuladen pausiert. Ursache sind unter Linux meist fehlende Audio-/Video-Komponenten (GStreamer) oder Grafiktreiber. Falls das öfter passiert, probier das .deb-Paket statt des AppImage.",
+    "crashButton": "Neu laden"
   }
 }

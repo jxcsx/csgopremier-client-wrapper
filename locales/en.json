@@ -126,5 +126,10 @@
     "updatesDisabled": "Updates are not enabled in this build.",
     "noUpdate": "No update available.",
     "noConfigDir": "No config folder found"
+  },
+  "linux": {
+    "crashTitle": "The page keeps crashing",
+    "crashBody": "WebKit's web process crashed several times in a row, so automatic reloading was paused. This is usually caused by missing audio/video components (GStreamer) or graphics drivers on Linux. If it keeps happening, try the .deb package instead of the AppImage.",
+    "crashButton": "Reload"
   }
 }

@@ -17,11 +17,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Version lesen
+      - name: Read version from tauri.conf.json
         id: version
         run: echo "version=$(node -p "require('./src-tauri/tauri.conf.json').version")" >> "$GITHUB_OUTPUT"
 
-      - name: Release anlegen oder finden
+      - name: Create or get release
         id: release
         uses: actions/github-script@v7
         env:
@@ -31,12 +31,11 @@ jobs:
             const tag = `v${process.env.VERSION}`;
             try {
               const { data } = await github.rest.repos.getReleaseByTag({ ...context.repo, tag });
-              core.info(`Release ${tag} existiert bereits (id ${data.id}) - Dateien werden ergänzt`);
+              core.info(`Release ${tag} exists already (id ${data.id})`);
               return data.id;
             } catch (e) {
               if (e.status !== 404) throw e;
             }
-            // Entwürfe findet getReleaseByTag nicht → in der Liste suchen
             const drafts = await github.paginate(github.rest.repos.listReleases, context.repo);
             const draft = drafts.find((r) => r.draft && r.tag_name === tag);
             if (draft) return draft.id;
@@ -47,10 +46,11 @@ jobs:
               target_commitish: context.sha,
               name: `CSGOPremier ${tag}`,
               body: [
-                "**Windows:** `…_x64-setup.exe` herunterladen und ausführen.",
-                "**Linux:** `…_amd64.AppImage` herunterladen, ausführbar machen (`chmod +x`) und starten.",
+                "**Windows:** `…_x64-setup.exe` Download and run.",
+                "**Linux (Ubuntu/Mint/Debian):** `…_amd64.deb` Recommended installation method.",
+                "**Linux (andere):** `…_amd64.AppImage` Download, make executable (`chmod +x`) and run. Only the AppImage updates automatically.",
                 "",
-                "Bestehende Installationen aktualisieren sich automatisch.",
+                "Download Installer and run. Existing installations will update automatically (hopefully).",
               ].join("\n"),
               draft: true,
             });
@@ -65,7 +65,7 @@ jobs:
           - platform: windows-latest
             args: --bundles nsis
           - platform: ubuntu-22.04
-            args: --bundles appimage
+            args: --bundles appimage,deb
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
@@ -80,7 +80,12 @@ jobs:
             librsvg2-dev \
             libxdo-dev \
             libssl-dev \
-            patchelf
+            patchelf \
+            gstreamer1.0-plugins-base \
+            gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-bad \
+            gstreamer1.0-libav \
+            gstreamer1.0-pulseaudio
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -115,7 +120,7 @@ jobs:
             '
             echo "Updater aktiviert"
           else
-            echo "::warning::UPDATER_PUBKEY nicht gesetzt – Release ohne Auto-Update"
+            echo "::warning::UPDATER_PUBKEY not set - Release without auto-update"
           fi
 
       - name: Build & Upload
@@ -133,7 +138,7 @@ jobs:
     needs: [create-release, build]
     runs-on: ubuntu-latest
     steps:
-      - name: Release veröffentlichen
+      - name: Publish release
         uses: actions/github-script@v7
         env:
           RELEASE_ID: ${{ needs.create-release.outputs.release_id }}

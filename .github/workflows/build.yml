@@ -22,8 +22,10 @@ jobs:
 
           - platform: Linux
             os: ubuntu-22.04
-            args: --bundles appimage
-            artifact: src-tauri/target/release/bundle/appimage/*.AppImage
+            args: --bundles appimage,deb
+            artifact: |
+              src-tauri/target/release/bundle/appimage/*.AppImage
+              src-tauri/target/release/bundle/deb/*.deb
 
     steps:
       - name: Checkout
@@ -51,7 +53,13 @@ jobs:
             libxdo-dev \
             libssl-dev \
             libayatana-appindicator3-dev \
-            librsvg2-dev
+            librsvg2-dev \
+            patchelf \
+            gstreamer1.0-plugins-base \
+            gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-bad \
+            gstreamer1.0-libav \
+            gstreamer1.0-pulseaudio
 
       - name: Install Yarn
         run: npm install -g yarn@1.22.22

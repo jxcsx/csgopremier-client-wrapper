@@ -19,6 +19,11 @@ pub struct UpdateInfo {
 }
 
 pub fn enabled<R: Runtime>(app: &AppHandle<R>) -> bool {
+    // Unter Linux kann der Updater nur AppImages ersetzen (.deb-Installationen nicht)
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("APPIMAGE").is_none() {
+        return false;
+    }
     app.config()
         .plugins
         .0
