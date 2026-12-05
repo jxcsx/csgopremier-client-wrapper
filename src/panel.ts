@@ -1,7 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { api, type Settings } from "./api";
+import { api, type Settings, type UpdateInfo } from "./api";
 import { initI18n, intlLocale, t } from "./i18n";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -38,7 +38,7 @@ document.querySelectorAll<HTMLButtonElement>(".tabs button").forEach((b) => {
 });
 listen<string>("panel-tab", (e) => showTab(e.payload));
 
-// ---------- Statistiken ----------
+// ---------- Stats ----------
 const statsBody = $("stats-body");
 // Letzter Zustand, damit bei Sprachwechsel neu gerendert werden kann
 let statsData: any = null;
@@ -79,22 +79,17 @@ function renderStats() {
 
   const stat = (v: string, label: string) =>
     `<div class="stat"><div class="v">${v}</div><div class="l">${esc(t(label))}</div></div>`;
+  // one compact row: win rate + K/D, ADR, HS (K/D etc. only exist for CS:GO)
   const statsGrid = [
-    stat(`${esc(s?.wins ?? r.wins ?? 0)}/${esc(s?.matches ?? r.matches ?? 0)}`, "stats.winsMatches"),
     stat(pct(s?.winRate ?? r.winRate), "stats.winrate"),
-    ...(st
-      ? [
-          stat(num(st.kdRatio, 2), "stats.kd"),
-          stat(num(st.adr, 1), "stats.adr"),
-          stat(pct(st.headshotRate), "stats.headshots"),
-          stat(num(st.avgKills, 1), "stats.killsPerMatch"),
-        ]
-      : [stat("–", game === "cs2" ? "stats.kdCsgoOnly" : "stats.kd")]),
+    stat(st ? num(st.kdRatio, 2) : "–", game === "cs2" ? "stats.kdCsgoOnly" : "stats.kd"),
+    ...(st ? [stat(num(st.adr, 1), "stats.adr"), stat(pct(st.headshotRate), "stats.headshots")] : []),
   ].join("");
+  const winsLine = `${esc(s?.wins ?? r.wins ?? 0)}/${esc(s?.matches ?? r.matches ?? 0)} ${esc(t("stats.winsMatches"))}`;
 
   const maps = [...(s?.maps ?? [])]
     .sort((a: any, b: any) => b.wins + b.losses - (a.wins + a.losses))
-    .slice(0, 5)
+    .slice(0, 3)
     .map(
       (m: any) => `<div class="item">
         <span class="map">${esc(m.map?.name)}</span>
@@ -105,6 +100,7 @@ function renderStats() {
     .join("");
 
   const matches = (d.matches ?? [])
+    .slice(0, 5)
     .map((m: any) => {
       const delta = m.ratingChange;
       const when = new Date(m.playedAt).toLocaleString(intlLocale(), {
@@ -130,14 +126,14 @@ function renderStats() {
             ${p.premiumTier && p.premiumTier !== "none" ? `<span class="badge">${esc(p.premiumTier)}</span>` : ""}
             ${p.banned ? `<span class="badge bad">${esc(t("stats.banned"))}</span>` : ""}
           </div>
-          <div class="muted small">${esc(s?.season?.name ?? t("stats.noSeason"))} · ${game === "cs2" ? "CS2" : "CS:GO"}</div>
+          <div class="muted small">${esc(s?.season?.name ?? t("stats.noSeason"))} · ${game === "cs2" ? "CS2" : "CS:GO"} · ${winsLine}</div>
           <a class="small" href="${esc(p.profileUrl)}" data-ext>${esc(t("stats.openProfile"))}</a>
         </div>
         <div class="rating">${ratingHtml}</div>
       </div>
     </div>
 
-    <div class="card"><h3>${esc(t("stats.season"))}</h3><div class="grid">${statsGrid}</div></div>
+    <div class="grid">${statsGrid}</div>
     ${maps ? `<div class="card"><h3>${esc(t("stats.maps"))}</h3><div class="list">${maps}</div></div>` : ""}
     <div class="card"><h3><span>${esc(t("stats.recentMatches"))}</span><button class="btn ghost small" id="refresh">${esc(t("stats.refresh"))}</button></h3>
       <div class="list">${matches || `<div class="muted">${esc(t("stats.noMatches"))}</div>`}</div>
@@ -166,15 +162,24 @@ function renderStatsError(msg: string) {
   }
 }
 
-// ---------- Einstellungen ----------
+// ---------- Settings (saved automatically) ----------
 const form = $<HTMLFormElement>("settings-form");
-const saveMsg = $("save-msg");
-let current: Settings;
+const toast = $("toast");
+let current: Settings | null = null;
+
+let toastTimer = 0;
+function showToast(text: string, isError = false) {
+  toast.textContent = text;
+  toast.className = isError ? "toast err" : "toast";
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (toast.hidden = true), isError ? 5000 : 1400);
+}
 
 function fillForm(s: Settings) {
   for (const [k, v] of Object.entries(s)) {
     const el = form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement | null;
-    if (!el) continue;
+    if (!el || el === document.activeElement) continue;
     if (el instanceof HTMLInputElement && el.type === "checkbox") el.checked = Boolean(v);
     else el.value = String(v ?? "");
   }
@@ -182,7 +187,7 @@ function fillForm(s: Settings) {
 
 function readForm(): Settings {
   const out: any = { ...current };
-  for (const k of Object.keys(current)) {
+  for (const k of Object.keys(out)) {
     const el = form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement | null;
     if (!el) continue;
     out[k] = el instanceof HTMLInputElement && el.type === "checkbox" ? el.checked : el.value.trim();
@@ -190,31 +195,69 @@ function readForm(): Settings {
   return out;
 }
 
+async function save() {
+  if (!current) return;
+  const next = readForm();
+  if (JSON.stringify(next) === JSON.stringify(current)) return;
+  try {
+    await api.saveSettings(next);
+    const statsChanged = next.apiKey !== current.apiKey || next.steamId !== current.steamId;
+    current = next;
+    if (statsChanged) statsLoaded = false; // reload stats next time
+    showToast(t("settings.saved"));
+  } catch (err) {
+    showToast(String(err), true);
+  }
+}
+
+// switches/selects save at once, text fields shortly after typing
+let saveTimer = 0;
+form.addEventListener("change", (e) => {
+  if ((e.target as HTMLElement).closest(".volume")) return;
+  clearTimeout(saveTimer);
+  save();
+});
+form.addEventListener("input", (e) => {
+  const el = e.target as HTMLInputElement;
+  if (el.type !== "text" && el.type !== "password") return;
+  clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(save, 700);
+});
+form.addEventListener("submit", (e) => e.preventDefault());
+
 api.getSettings().then((s) => {
   current = s;
   fillForm(s);
+  renderVol(s);
 });
 api.acDefaultPath().then((p) => ($<HTMLInputElement>("ac-path").placeholder = p));
 
-form.onsubmit = async (e) => {
-  e.preventDefault();
-  const next = readForm();
-  saveMsg.className = "muted";
-  saveMsg.textContent = t("settings.saving");
-  try {
-    await api.saveSettings(next);
-    current = next;
-    saveMsg.className = "ok";
-    saveMsg.textContent = t("settings.saved");
-    statsLoaded = false; // neue Stats-Einstellungen → neu laden beim nächsten Öffnen
-  } catch (err) {
-    saveMsg.className = "err";
-    saveMsg.textContent = String(err);
+// Volume (live, shared with the title bar)
+const volRange = $<HTMLInputElement>("vol-range");
+const volValue = $("vol-value");
+const volMute = $<HTMLInputElement>("vol-mute");
+function renderVol(v: { volume: number; muted: boolean }) {
+  if (document.activeElement !== volRange) volRange.value = String(v.volume);
+  volValue.textContent = `${v.volume}%`;
+  volMute.checked = v.muted;
+  if (current) {
+    current.volume = v.volume;
+    current.muted = v.muted;
   }
-  setTimeout(() => saveMsg.className === "ok" && (saveMsg.textContent = ""), 2500);
-};
+}
+volRange.addEventListener("input", () => {
+  const v = { volume: Number(volRange.value), muted: false };
+  renderVol(v);
+  api.setVolume(v.volume, v.muted);
+});
+volMute.addEventListener("change", () => {
+  const v = { volume: Number(volRange.value), muted: volMute.checked };
+  renderVol(v);
+  api.setVolume(v.volume, v.muted);
+});
+listen<{ volume: number; muted: boolean }>("volume-changed", (e) => renderVol(e.payload));
 
-// Hotkey-Recorder
+// Shortcut recorder
 const hk = $<HTMLInputElement>("hotkey");
 let recording = false;
 hk.addEventListener("focus", () => {
@@ -234,7 +277,8 @@ hk.addEventListener("keydown", (e) => {
   if (e.key === "Backspace" || e.key === "Delete") {
     recording = false;
     hk.value = "";
-    return hk.blur();
+    hk.blur();
+    return save();
   }
   if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
   const parts: string[] = [];
@@ -245,51 +289,99 @@ hk.addEventListener("keydown", (e) => {
   recording = false;
   hk.value = parts.join("+");
   hk.blur();
+  save();
 });
 
-// Updates
+// Updates: one button - "check" or "install X"
 const updState = $("update-state");
-const updBtn = $<HTMLButtonElement>("update-check");
-// Letzte Meldung als Schlüssel merken, damit sie bei Sprachwechsel mitwechselt
-let updMsg: { cls: string; key?: string; vars?: Record<string, string>; raw?: string } | null = null;
-function renderUpdState() {
-  if (!updMsg) return;
-  updState.className = updMsg.cls;
-  updState.textContent = updMsg.raw ?? t(updMsg.key!, updMsg.vars);
-}
-api.updateEnabled().then((on) => {
-  if (!on) {
-    updMsg = { cls: "muted", key: "settings.updDisabled" };
-    updBtn.disabled = true;
-    renderUpdState();
+const updBtn = $<HTMLButtonElement>("update-btn");
+type UpdView =
+  | { kind: "idle" }
+  | { kind: "disabled" }
+  | { kind: "checking" }
+  | { kind: "latest" }
+  | { kind: "available"; version: string }
+  | { kind: "installing" }
+  | { kind: "error"; msg: string; version?: string };
+let upd: UpdView = { kind: "idle" };
+
+function renderUpd() {
+  const set = (cls: string, text: string, btn: string | null, busy = false) => {
+    updState.className = cls;
+    updState.textContent = text;
+    updBtn.hidden = btn === null;
+    updBtn.textContent = btn ?? "";
+    updBtn.disabled = busy;
+    updBtn.classList.toggle("ghost", !(upd.kind === "available" || (upd.kind === "error" && upd.version)));
+  };
+  switch (upd.kind) {
+    case "idle":
+      return set("muted", "", t("settings.checkNow"));
+    case "disabled":
+      return set("muted", t("settings.updDisabled"), null);
+    case "checking":
+      return set("muted", t("settings.updSearching"), t("settings.checkNow"), true);
+    case "latest":
+      return set("ok", t("settings.updLatest"), t("settings.checkNow"));
+    case "available":
+      return set("ok", t("settings.updAvailable", { version: upd.version }), t("settings.installNow", { version: upd.version }));
+    case "installing":
+      return set("muted", t("settings.updInstalling"), t("settings.updInstalling"), true);
+    case "error":
+      return set("err", upd.msg, upd.version ? t("settings.installNow", { version: upd.version }) : t("settings.checkNow"));
   }
-});
+}
+
 updBtn.onclick = async () => {
-  updBtn.disabled = true;
-  updMsg = { cls: "muted", key: "settings.updSearching" };
-  renderUpdState();
+  const version = upd.kind === "available" ? upd.version : upd.kind === "error" ? upd.version : undefined;
+  if (version) {
+    upd = { kind: "installing" };
+    renderUpd();
+    try {
+      await api.updateInstall(); // restarts the app on success
+    } catch (e) {
+      upd = { kind: "error", msg: String(e), version };
+      renderUpd();
+    }
+    return;
+  }
+  upd = { kind: "checking" };
+  renderUpd();
   try {
     const u = await api.updateCheck();
-    updMsg = u
-      ? { cls: "ok", key: "settings.updAvailable", vars: { version: u.version } }
-      : { cls: "muted", key: "settings.updLatest" };
+    upd = u ? { kind: "available", version: u.version } : { kind: "latest" };
   } catch (e) {
-    updMsg = { cls: "err", raw: String(e) };
+    upd = { kind: "error", msg: String(e) };
   }
-  renderUpdState();
-  updBtn.disabled = false;
+  renderUpd();
 };
 
-// ---------- Info ----------
+api.updateEnabled().then(async (on) => {
+  if (!on) upd = { kind: "disabled" };
+  else {
+    const u = await api.updatePending();
+    if (u) upd = { kind: "available", version: u.version };
+  }
+  renderUpd();
+});
+listen<UpdateInfo>("update-available", (e) => {
+  if (upd.kind !== "installing") {
+    upd = { kind: "available", version: e.payload.version };
+    renderUpd();
+  }
+});
+
+// ---------- About ----------
 getVersion().then((v) => ($("version").textContent = v));
+$("open-logs").onclick = () => api.openLogDir().catch((e) => showToast(String(e), true));
 
 // ---------- Start ----------
-// Erst Sprache laden, dann den Start-Tab öffnen (alles oben ist dann initialisiert)
+// load the language first, then open the start tab
 initI18n(() => {
   renderStats();
-  renderUpdState();
-  if (saveMsg.className !== "err") saveMsg.textContent = "";
+  renderUpd();
   if (recording) hk.value = t("settings.hotkeyRecording");
 }).then(() => {
+  renderUpd();
   showTab(new URLSearchParams(location.search).get("tab") ?? "stats");
 });

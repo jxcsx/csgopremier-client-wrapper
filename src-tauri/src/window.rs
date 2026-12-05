@@ -3,7 +3,7 @@
 //! dadurch keinerlei Zugriff auf die App-Befehle.
 
 use tauri::{
-    webview::{NewWindowResponse, WebviewBuilder},
+    webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder},
     window::WindowBuilder,
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Runtime, Url, WebviewUrl,
     WebviewWindowBuilder, Window, WindowEvent,
@@ -53,7 +53,15 @@ pub fn create_main<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     // 2) Die eigentliche Website (remote, ohne IPC-Rechte)
     let nav_app = app.clone();
     let popup_app = app.clone();
+    let load_app = app.clone();
     let site = WebviewBuilder::new("site", WebviewUrl::External(SITE_URL.parse().unwrap()))
+        // volume / mute for the sounds of the site (runs before the page's own scripts)
+        .initialization_script(crate::volume::SCRIPT)
+        .on_page_load(move |_webview, payload| {
+            if payload.event() == PageLoadEvent::Finished {
+                crate::volume::apply(&load_app);
+            }
+        })
         // steam://, discord:// usw. an das System weitergeben
         .on_navigation(move |url| match url.scheme() {
             "http" | "https" | "about" | "data" | "blob" => true,

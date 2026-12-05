@@ -10,7 +10,7 @@
   <body>
     <header class="head" data-tauri-drag-region>
       <img src="/logo.png" alt="" data-tauri-drag-region />
-      <span class="title" data-tauri-drag-region>CSGO<b data-tauri-drag-region>PREMIER</b> Panel</span>
+      <span class="title" data-tauri-drag-region>CSGO<b data-tauri-drag-region>PREMIER</b></span>
       <div class="grow" data-tauri-drag-region></div>
       <button class="win-btn close" id="close" data-i18n-title="panel.close">
         <svg width="10" height="10" viewBox="0 0 10 10"><path d="m0 0 10 10M10 0 0 10" stroke="currentColor" stroke-width="1.1"/></svg>
@@ -29,11 +29,11 @@
         <div id="stats-body"></div>
       </section>
 
-      <!-- SETTINGS -->
+      <!-- SETTINGS (saved automatically) -->
       <section id="tab-settings" class="tab">
-        <form id="settings-form">
-          <fieldset>
-            <legend data-i18n="settings.general"></legend>
+        <form id="settings-form" autocomplete="off">
+          <h4 data-i18n="settings.general"></h4>
+          <div class="group">
             <label class="row"><span data-i18n="settings.language"></span>
               <select name="language">
                 <option value="system" data-i18n="settings.languageSystem"></option>
@@ -41,42 +41,62 @@
                 <option value="de">Deutsch</option>
               </select>
             </label>
-          </fieldset>
+            <div class="row">
+              <span data-i18n="settings.volume"></span>
+              <div class="volume">
+                <input type="range" id="vol-range" min="0" max="100" step="1" />
+                <span id="vol-value" class="muted num"></span>
+                <label class="mute"><input type="checkbox" id="vol-mute" /> <span data-i18n="settings.mute"></span></label>
+              </div>
+            </div>
+            <label class="row"><span data-i18n="settings.closeToTray"></span><input type="checkbox" class="switch" name="closeToTray" /></label>
+            <label class="row"><span data-i18n="settings.startMinimized"></span><input type="checkbox" class="switch" name="startMinimized" /></label>
+          </div>
 
-          <fieldset>
-            <legend data-i18n="settings.ac"></legend>
-            <label class="row"><span data-i18n="settings.acNotify"></span><input type="checkbox" name="acNotifyOnStop" /></label>
-            <label class="col"><span><span data-i18n="settings.acPath"></span> <small data-i18n="settings.acPathHint"></small></span><input type="text" name="acPath" id="ac-path" spellcheck="false" /></label>
-          </fieldset>
+          <h4 data-i18n="settings.ac"></h4>
+          <div class="group">
+            <label class="row"><span data-i18n="settings.acNotify"></span><input type="checkbox" class="switch" name="acNotifyOnStop" /></label>
+            <label class="col">
+              <span data-i18n="settings.acPath"></span>
+              <input type="text" name="acPath" id="ac-path" spellcheck="false" />
+              <small data-i18n="settings.acPathHint"></small>
+            </label>
+          </div>
 
-          <fieldset>
-            <legend data-i18n="settings.window"></legend>
-            <label class="row"><span data-i18n="settings.closeToTray"></span><input type="checkbox" name="closeToTray" /></label>
-            <label class="row"><span data-i18n="settings.startMinimized"></span><input type="checkbox" name="startMinimized" /></label>
-            <label class="row"><span data-i18n="settings.hotkeyEnabled"></span><input type="checkbox" name="hotkeyEnabled" /></label>
-            <label class="col"><span><span data-i18n="settings.hotkey"></span> <small data-i18n="settings.hotkeyHint"></small></span><input type="text" name="hotkey" id="hotkey" readonly /></label>
-          </fieldset>
+          <h4 data-i18n="settings.hotkeySection"></h4>
+          <div class="group">
+            <label class="row"><span data-i18n="settings.hotkeyEnabled"></span><input type="checkbox" class="switch" name="hotkeyEnabled" /></label>
+            <label class="col">
+              <input type="text" name="hotkey" id="hotkey" readonly />
+              <small data-i18n="settings.hotkeyHint"></small>
+            </label>
+          </div>
 
-          <fieldset>
-            <legend data-i18n="settings.statsSection"></legend>
-            <label class="col"><span><span data-i18n="settings.apiKey"></span> <small data-i18n="settings.apiKeyHint"></small></span><input type="password" name="apiKey" spellcheck="false" autocomplete="off" /></label>
-            <label class="col"><span><span data-i18n="settings.steamId"></span> <small data-i18n="settings.steamIdHint"></small></span><input type="text" name="steamId" spellcheck="false" /></label>
-          </fieldset>
+          <h4 data-i18n="settings.statsSection"></h4>
+          <div class="group">
+            <label class="col">
+              <span data-i18n="settings.apiKey"></span>
+              <input type="password" name="apiKey" spellcheck="false" placeholder="cpk_…" />
+              <small><span data-i18n="settings.apiKeyHint"></span> · <a href="https://csgopremier.com/developers/docs" data-ext data-i18n="info.apiDocs"></a></small>
+            </label>
+            <label class="col">
+              <span data-i18n="settings.steamId"></span>
+              <input type="text" name="steamId" spellcheck="false" data-i18n-placeholder="settings.steamIdHint" />
+            </label>
+          </div>
 
-          <fieldset>
-            <legend data-i18n="settings.updates"></legend>
-            <label class="row"><span data-i18n="settings.autoUpdate"></span><input type="checkbox" name="autoUpdate" /></label>
-            <div class="row"><span id="update-state" class="muted"></span><button type="button" class="btn ghost" id="update-check" data-i18n="settings.checkNow"></button></div>
-          </fieldset>
-
-          <div class="actions">
-            <span id="save-msg" class="muted"></span>
-            <button type="submit" class="btn" data-i18n="settings.save"></button>
+          <h4 data-i18n="settings.updates"></h4>
+          <div class="group">
+            <label class="row"><span data-i18n="settings.autoUpdate"></span><input type="checkbox" class="switch" name="autoUpdate" /></label>
+            <div class="row">
+              <span id="update-state" class="muted"></span>
+              <button type="button" class="btn ghost" id="update-btn"></button>
+            </div>
           </div>
         </form>
       </section>
 
-      <!-- INFO -->
+      <!-- ABOUT -->
       <section id="tab-info" class="tab">
         <div class="info">
           <img src="/logo.png" alt="" />
@@ -87,9 +107,13 @@
             <a href="https://github.com/jxcsx/csgopremier-client-wrapper" data-ext>GitHub</a>
             <a href="https://csgopremier.com/developers/docs" data-ext data-i18n="info.apiDocs"></a>
           </p>
+          <button class="btn ghost" id="open-logs" data-i18n="info.openLogs"></button>
+          <p class="muted small" data-i18n="info.logsHint"></p>
           <p class="muted small"><span data-i18n="info.unofficial"></span> Data from <a href="https://csgopremier.com/" data-ext>csgopremier.com</a>.</p>
         </div>
       </section>
     </main>
+
+    <div id="toast" class="toast" hidden></div>
   </body>
 </html>

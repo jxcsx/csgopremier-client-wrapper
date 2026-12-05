@@ -31,6 +31,18 @@
 
       <div class="spacer" data-tauri-drag-region></div>
 
+      <div class="vol" id="vol">
+        <input type="range" id="vol-slider" min="0" max="100" step="1" tabindex="-1" />
+        <button class="icon-btn" id="vol-btn">
+          <svg id="vol-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2.5 6h2.2L8 3.2v9.6L4.7 10H2.5z" fill="currentColor" stroke="none"/>
+            <path class="w1" d="M10.3 6.2a2.6 2.6 0 0 1 0 3.6"/>
+            <path class="w2" d="M12.2 4.4a5.2 5.2 0 0 1 0 7.2"/>
+            <path class="x" d="m10.5 6 3.5 4m0-4-3.5 4"/>
+          </svg>
+        </button>
+      </div>
+
       <button id="update" class="pill update" hidden>
         <svg width="14" height="14" viewBox="0 0 16 16"><path d="M8 2v8m-3.5-3L8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>Update</span>

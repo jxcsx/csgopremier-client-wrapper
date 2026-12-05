@@ -10,6 +10,10 @@ pub struct Settings {
     /// "system", "en" oder "de"
     pub language: String,
 
+    // Sounds of the website: 0-100 + mute
+    pub volume: u8,
+    pub muted: bool,
+
     // Anti-Cheat
     pub ac_notify_on_stop: bool,
     /// Leer = Standardpfad (%LOCALAPPDATA%\CSPVerifier\csp-verifier.exe)
@@ -35,6 +39,8 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             language: "system".into(),
+            volume: 100,
+            muted: false,
             ac_notify_on_stop: true,
             ac_path: String::new(),
             close_to_tray: true,

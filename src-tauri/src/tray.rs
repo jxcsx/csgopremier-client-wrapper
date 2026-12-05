@@ -40,7 +40,7 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
             "show" => window::show_main(app),
             "ac" => {
                 if let Err(e) = anticheat::start(app) {
-                    eprintln!("[tray] {e}");
+                    log::warn!("anti-cheat start from tray failed: {e}");
                 }
             }
             "panel" => {

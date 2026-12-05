@@ -141,3 +141,39 @@ body {
     transform: scale(0.8);
   }
 }
+
+/* Volume: icon button, slider slides out on hover */
+.vol {
+  display: flex;
+  align-items: center;
+  margin-right: 4px;
+}
+.vol input[type="range"] {
+  width: 0;
+  opacity: 0;
+  margin: 0;
+  transition: width 0.18s ease, opacity 0.18s ease, margin 0.18s ease;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.vol:hover input[type="range"],
+.vol input[type="range"]:focus,
+.vol.dragging input[type="range"] {
+  width: 84px;
+  opacity: 1;
+  margin: 0 6px 0 4px;
+}
+#vol-icon .x {
+  display: none;
+}
+.vol[data-level="muted"] #vol-icon .w1,
+.vol[data-level="muted"] #vol-icon .w2,
+.vol[data-level="low"] #vol-icon .w2 {
+  display: none;
+}
+.vol[data-level="muted"] #vol-icon .x {
+  display: inline;
+}
+.vol[data-level="muted"] .icon-btn {
+  color: var(--bad);
+}

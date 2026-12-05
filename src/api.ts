@@ -8,6 +8,8 @@ export interface AcStatus {
 
 export interface Settings {
   language: "system" | "en" | "de";
+  volume: number;
+  muted: boolean;
   acNotifyOnStop: boolean;
   acPath: string;
   closeToTray: boolean;
@@ -17,6 +19,11 @@ export interface Settings {
   apiKey: string;
   steamId: string;
   autoUpdate: boolean;
+}
+
+export interface VolumeState {
+  volume: number;
+  muted: boolean;
 }
 
 export interface UpdateInfo {
@@ -44,4 +51,9 @@ export const api = {
   updateEnabled: () => invoke<boolean>("update_enabled"),
   updateCheck: () => invoke<UpdateInfo | null>("update_check"),
   updateInstall: () => invoke("update_install"),
+  updatePending: () => invoke<UpdateInfo | null>("update_pending"),
+
+  getVolume: () => invoke<VolumeState>("get_volume"),
+  setVolume: (volume: number, muted: boolean) => invoke("set_volume", { volume, muted }),
+  openLogDir: () => invoke("open_log_dir"),
 };

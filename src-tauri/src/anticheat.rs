@@ -113,7 +113,10 @@ pub fn start<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
         Err(e) if e.raw_os_error() == Some(740) => {
             tauri_plugin_opener::open_path(&path, None::<&str>).map_err(|e| e.to_string())?;
         }
-        Err(e) => return Err(tf(app, "ac.startFailed", &[("error", &e.to_string())])),
+        Err(e) => {
+            log::error!("anti-cheat start failed ({}): {e}", path.display());
+            return Err(tf(app, "ac.startFailed", &[("error", &e.to_string())]));
+        }
     }
 
     app.state::<AcRuntimeState>().0.lock().unwrap().starting_since = Some(Instant::now());
@@ -138,6 +141,7 @@ fn publish<R: Runtime>(app: &AppHandle<R>, status: &AcStatus, allow_notify: bool
     if prev == Some(status.state) {
         return;
     }
+    log::info!("anti-cheat: {:?} -> {:?}", prev, status.state);
 
     let _ = app.emit("ac-status", status);
     tray::update_ac(app, status.state);

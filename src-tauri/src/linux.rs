@@ -69,10 +69,10 @@ pub fn install_crash_recovery<R: Runtime>(app: &AppHandle<R>) {
                 _ => "unknown",
             };
             let count = handler_crashes.lock().unwrap().record();
-            eprintln!("[linux] WebKit web process terminated ({why}), #{count} in the last 3 min");
+            log::warn!("WebKit web process terminated ({why}), #{count} in the last 3 min");
 
             if count >= MAX_CRASHES {
-                eprintln!("[linux] too many crashes – showing error page instead of reloading");
+                log::error!("WebKit crashed too often - showing error page instead of reloading");
                 view.load_html(&error_page(&handler_app), Some("about:blank"));
                 return;
             }
@@ -99,7 +99,7 @@ pub fn install_crash_recovery<R: Runtime>(app: &AppHandle<R>) {
                 *s += 1;
                 if *s >= 4 {
                     *s = 0;
-                    eprintln!("[linux] web process unresponsive for ~2 min – restarting it");
+                    log::warn!("WebKit web process unresponsive for ~2 min - restarting it");
                     view.terminate_web_process();
                 }
             }

@@ -1,6 +1,6 @@
 [package]
 name = "csgopremier"
-version = "1.0.3"
+version = "1.0.4"
 description = "Desktop-Client für csgopremier.com"
 authors = ["jxcs"]
 edition = "2024"
@@ -31,6 +31,8 @@ sysinfo = "0.40.5"
 url = "2.5.9"
 reqwest = { version = "0.13", default-features = false, features = ["json", "native-tls", "charset", "http2", "system-proxy"] }
 sys-locale = "0.3.2"
+tauri-plugin-log = "2.10.2"
+log = "0.4.35"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

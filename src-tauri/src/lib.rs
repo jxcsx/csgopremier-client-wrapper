@@ -1,12 +1,14 @@
 mod anticheat;
 mod hotkey;
 mod i18n;
+mod logging;
 #[cfg(target_os = "linux")]
 mod linux;
 mod settings;
 mod stats;
 mod tray;
 mod updater;
+mod volume;
 mod window;
 
 use serde_json::Value;
@@ -95,6 +97,8 @@ fn save_settings(app: AppHandle, new_settings: Settings) -> Result<(), String> {
     settings::persist(&app, &new_settings)?;
     let old_lang = i18n::lang(&app);
     *app.state::<SettingsState>().0.lock().unwrap() = new_settings;
+    volume::apply(&app);
+    let _ = app.emit("volume-changed", volume::get(&app));
 
     // Sprache live umschalten
     let new_lang = i18n::lang(&app);
@@ -136,6 +140,28 @@ async fn update_check(app: AppHandle) -> Result<Option<updater::UpdateInfo>, Str
 }
 
 #[tauri::command]
+fn update_pending(app: AppHandle) -> Option<updater::UpdateInfo> {
+    updater::pending(&app)
+}
+
+// ---------- Volume / logs ----------
+
+#[tauri::command]
+fn get_volume(app: AppHandle) -> volume::VolumeState {
+    volume::get(&app)
+}
+
+#[tauri::command]
+fn set_volume(app: AppHandle, volume: u8, muted: bool) -> Result<(), String> {
+    volume::set(&app, volume, muted)
+}
+
+#[tauri::command]
+fn open_log_dir(app: AppHandle) -> Result<(), String> {
+    logging::open_dir(&app)
+}
+
+#[tauri::command]
 async fn update_install(app: AppHandle) -> Result<(), String> {
     updater::install(&app).await
 }
@@ -147,6 +173,7 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             window::show_main(app);
         }))
+        .plugin(logging::plugin())
         .plugin(
             tauri_plugin_window_state::Builder::new()
                 .with_state_flags(window::state_flags())
@@ -162,9 +189,11 @@ pub fn run() {
         .manage(stats::StatsState::new())
         .manage(updater::PendingUpdate::default())
         .setup(|app| {
+            logging::install_panic_hook();
             let handle = app.handle().clone();
             let loaded = settings::load(&handle);
             app.manage(SettingsState(Mutex::new(loaded)));
+            logging::log_startup(&handle);
 
             window::create_main(&handle)?;
             #[cfg(target_os = "linux")]
@@ -172,10 +201,10 @@ pub fn run() {
             tray::create(&handle)?;
 
             if let Err(e) = hotkey::apply(&handle) {
-                eprintln!("[hotkey] {e}");
+                log::warn!("hotkey: {e}");
             }
             anticheat::spawn_monitor(handle.clone());
-            updater::spawn_startup_check(handle);
+            updater::spawn_background_check(handle);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -195,6 +224,10 @@ pub fn run() {
             update_enabled,
             update_check,
             update_install,
+            update_pending,
+            get_volume,
+            set_volume,
+            open_log_dir,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
