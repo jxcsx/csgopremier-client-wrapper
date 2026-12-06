@@ -28,6 +28,11 @@ No groundbreaking technology. No revolutionary algorithms. Just a website wearin
 - **Lightweight Architecture** — A web experience packaged into a native desktop application.
 - **Questionable Development Decisions** — An entirely unnecessary amount of development effort went into this.
 
+![Client GIF](media/client.gif)
+![Client Screen 1](media/Screenshot_12.png)
+![Client Screen 2](media/Screenshot_13.png)
+![Client Screen 3](media/Screenshot_14.png)
+
 ## Disclaimer
 
 This project is an unofficial third-party wrapper and is not affiliated with, endorsed by, or associated with CSGOPremier or its developers.
