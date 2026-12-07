@@ -38,5 +38,6 @@ No groundbreaking technology. No revolutionary algorithms. Just a website wearin
 This project is an unofficial third-party wrapper and is not affiliated with, endorsed by, or associated with CSGOPremier or its developers.
 
 **Development credits:** Claude did most of the Linux-related heavy lifting and wrote a good chunk of the application's UI text. Apparently, I'm better at making things work than explaining what they do. ¯\\_(ツ)_/¯
+(Mr. Claude did also some of the Readme, iam lazy)
 
 All trademarks and product names belong to their respective owners.
